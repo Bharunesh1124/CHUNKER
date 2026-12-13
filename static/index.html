@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>PDF RAG &amp; Extractor — Offline AI Workspace</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect" />
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&amp;family=Public+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface-container-low": "#121214",
+            "error-container": "#7f1d1d",
+            "on-primary": "#0b1f15",
+            "inverse-primary": "#3d7a5a",
+            "on-surface": "#f4f4f5",
+            "surface-container": "#121214",
+            "on-surface-variant": "#a1a1aa",
+            "error": "#e05a5a",
+            "primary-fixed-dim": "#52a37a",
+            "secondary-container": "#52a37a",
+            "surface-container-lowest": "#0a0a0b",
+            "on-secondary-container": "#0b1f15",
+            "primary": "#52a37a",
+            "tertiary": "#52a37a",
+            "surface-container-high": "#18181b",
+            "secondary": "#52a37a",
+            "outline-variant": "#242428",
+            "surface": "#0a0a0b",
+            "primary-fixed": "#b8dec9",
+            "surface-bright": "#27272a",
+            "on-primary-container": "#0b1f15",
+            "background": "#0a0a0b",
+            "primary-container": "#52a37a",
+            "surface-container-highest": "#27272a",
+            "outline": "#52525b"
+          },
+          fontFamily: {
+            "display-lg": ["Noto Serif", "serif"],
+            "headline-lg": ["Noto Serif", "serif"],
+            "headline-md": ["Noto Serif", "serif"],
+            "headline-sm": ["Noto Serif", "serif"],
+            "title-lg": ["Noto Serif", "serif"],
+            "title-md": ["Noto Serif", "serif"],
+            "label-lg": ["Public Sans", "sans-serif"],
+            "label-md": ["Public Sans", "sans-serif"],
+            "label-sm": ["Public Sans", "sans-serif"],
+            "body-lg": ["Inter", "sans-serif"],
+            "body-md": ["Inter", "sans-serif"],
+            "body-sm": ["Inter", "sans-serif"]
+          },
+          fontSize: {
+            "headline-lg": ["24px", { lineHeight: "32px", letterSpacing: "-0.015em", fontWeight: "600" }],
+            "headline-md": ["20px", { lineHeight: "28px", letterSpacing: "-0.01em", fontWeight: "600" }],
+            "headline-sm": ["18px", { lineHeight: "26px", letterSpacing: "-0.01em", fontWeight: "600" }],
+            "title-lg": ["16px", { lineHeight: "24px", fontWeight: "600" }],
+            "title-md": ["14px", { lineHeight: "20px", fontWeight: "600" }],
+            "label-lg": ["13px", { lineHeight: "18px", fontWeight: "500" }],
+            "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.01em", fontWeight: "500" }],
+            "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.02em", fontWeight: "500" }],
+            "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
+            "body-sm": ["13px", { lineHeight: "18px", fontWeight: "400" }]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #222226; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased h-screen w-screen overflow-hidden flex">
+  <!-- LEFT SIDEBAR -->
+  <aside class="w-80 shrink-0 bg-surface-container-low border-r border-outline-variant flex flex-col h-full p-4 justify-between">
+    <div class="flex flex-col gap-4 overflow-y-auto pr-1">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-primary/10 border border-primary/25 flex items-center justify-center text-primary shrink-0">
+          <span class="material-symbols-outlined text-[20px]">description</span>
+        </div>
+        <div>
+          <h1 class="font-title-lg text-title-lg text-on-surface leading-tight">PDF RAG &amp; Extractor</h1>
+          <p class="font-label-sm text-label-sm text-on-surface-variant">Document Workspace</p>
+        </div>
+      </div>
+
+      <div class="relative">
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+        <input id="doc-search" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg pl-9 pr-12 py-2 font-body-sm text-body-sm text-on-surface placeholder-on-surface-variant/60 focus:outline-none focus:border-primary transition-colors" placeholder="Filter documents..." type="text" />
+        <kbd class="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant font-label-sm text-label-sm text-on-surface-variant">⌘K</kbd>
+      </div>
+
+      <nav aria-label="Workspace Navigation" class="flex flex-col gap-1">
+        <button id="nav-rag" data-view="rag" class="nav-tab flex items-center gap-3 py-2 text-primary border-l-2 border-primary pl-3 bg-surface-container-high rounded-r-lg font-title-md text-title-md transition-colors duration-150 text-left" type="button">
+          <span class="material-symbols-outlined text-[19px]">chat</span>
+          <span>RAG Q&amp;A</span>
+        </button>
+        <button id="nav-extract" data-view="extract" class="nav-tab flex items-center gap-3 py-2 text-on-surface-variant pl-3 hover:bg-surface-container-high hover:text-on-surface rounded-lg font-title-md text-title-md transition-colors duration-150 text-left" type="button">
+          <span class="material-symbols-outlined text-[19px]">table_chart</span>
+          <span>Structured Extractor</span>
+        </button>
+        <button id="nav-vision" data-view="vision" class="nav-tab flex items-center gap-3 py-2 text-on-surface-variant pl-3 hover:bg-surface-container-high hover:text-on-surface rounded-lg font-title-md text-title-md transition-colors duration-150 text-left" type="button">
+          <span class="material-symbols-outlined text-[19px]">document_scanner</span>
+          <span>Vision / Chart Scan</span>
+        </button>
+      </nav>
+
+      <input id="file-input" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md" class="hidden" multiple type="file" />
+      <button id="upload-dropzone" class="w-full border border-dashed border-outline-variant bg-surface-container-lowest hover:bg-surface-container-high hover:border-primary/60 rounded-xl p-3 flex flex-col items-center justify-center gap-1 text-on-surface transition-colors duration-150 group" type="button">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[20px] text-primary group-hover:scale-105 transition-transform">upload_file</span>
+          <span class="font-title-md text-title-md">Upload Documents</span>
+        </div>
+        <span class="font-label-sm text-label-sm text-on-surface-variant">PDF, Images, Text · Auto-OCR</span>
+      </button>
+      <p id="upload-status" class="font-label-sm text-label-sm text-primary min-h-[16px] px-1"></p>
+
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between px-1">
+          <span class="font-label-md text-label-md text-on-surface-variant">Indexed Documents</span>
+          <span id="doc-count-badge" class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-high px-2 py-0.5 rounded-full border border-outline-variant">0 files</span>
+        </div>
+        <div id="indexed-docs-list" class="flex flex-col gap-1.5">
+          <p class="font-body-sm text-body-sm text-on-surface-variant text-center py-4">No documents indexed yet.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="pt-3 border-t border-outline-variant flex items-center justify-between text-on-surface-variant">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-primary"></span>
+        <span class="font-label-sm text-label-sm">Offline Vector Store</span>
+      </div>
+      <span id="footer-chunks-count" class="font-label-sm text-label-sm text-on-surface-variant">0 chunks</span>
+    </div>
+  </aside>
+
+  <!-- CENTER WORKSPACE -->
+  <main class="flex-1 flex flex-col h-full bg-surface overflow-hidden p-6 gap-5">
+    <header class="flex flex-wrap items-center justify-between gap-4 shrink-0">
+      <div>
+        <h2 class="font-headline-lg text-headline-lg text-on-surface" id="greeting-heading">Welcome back!</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant">What would you like to explore today?</p>
+      </div>
+    </header>
+
+    <div aria-label="Focus Modes" class="flex items-center gap-2 flex-wrap shrink-0" role="tablist">
+      <button data-focus="rag" class="focus-pill px-3.5 py-1.5 rounded-full font-label-lg text-label-lg bg-primary text-on-primary font-semibold transition-colors duration-150" type="button">RAG Q&amp;A</button>
+      <button data-focus="extract" class="focus-pill px-3.5 py-1.5 rounded-full font-label-lg text-label-lg bg-surface-container-low border border-outline-variant text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" type="button">Structured Extractor</button>
+      <button data-focus="vision" class="focus-pill px-3.5 py-1.5 rounded-full font-label-lg text-label-lg bg-surface-container-low border border-outline-variant text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" type="button">Vision / Chart Scan</button>
+      <button data-focus="summarize" class="focus-pill px-3.5 py-1.5 rounded-full font-label-lg text-label-lg bg-surface-container-low border border-outline-variant text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" type="button">Summarize PDFs</button>
+    </div>
+
+    <!-- VIEW 1: RAG Q&A -->
+    <section id="view-rag" class="flex-1 bg-surface-container-low border border-outline-variant rounded-xl flex flex-col overflow-hidden relative">
+      <div class="px-5 py-3.5 border-b border-outline-variant flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-[18px] text-primary">forum</span>
+          <span class="font-title-md text-title-md text-on-surface">Ask something about your indexed PDFs.</span>
+        </div>
+        <button id="clear-chat-btn" class="text-on-surface-variant hover:text-on-surface p-1 rounded-lg hover:bg-surface-container-high transition-colors" title="New Session" type="button">
+          <span class="material-symbols-outlined text-[18px]">refresh</span>
+        </button>
+      </div>
+
+      <div id="chat-messages" class="flex-1 overflow-y-auto p-6 pb-24 flex flex-col gap-6">
+        <div id="robo-hero" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex items-center gap-5">
+          <img alt="Stealth matte-black and emerald-green 3D mini-robot mascot" class="w-20 h-20 rounded-xl object-cover shrink-0 border border-outline-variant" src="/static/robo.png" />
+          <div class="flex flex-col gap-1.5">
+            <span class="font-label-sm text-label-sm text-primary uppercase tracking-wider">Private Local Assistant</span>
+            <h3 class="font-headline-sm text-headline-sm text-on-surface">Ready to analyze your documents</h3>
+            <p id="robo-status-text" class="font-body-sm text-body-sm text-on-surface-variant">Ask questions, extract structured tables, or scan your indexed PDFs — 100% offline.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="absolute bottom-4 left-4 right-4">
+        <form id="prompt-form" class="bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant focus-within:border-primary rounded-xl p-2 flex items-center gap-2 shadow-lg transition-colors">
+          <button id="attach-btn" class="p-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-lg transition-colors" title="Attach PDF" type="button">
+            <span class="material-symbols-outlined text-[20px]">attach_file</span>
+          </button>
+          <input id="prompt-input" class="flex-1 bg-transparent border-0 focus:ring-0 font-body-md text-body-md text-on-surface placeholder-on-surface-variant/60 px-2" placeholder="Ask a question about your documents..." type="text" autocomplete="off" />
+          <button class="px-4 py-2 rounded-lg bg-primary text-on-primary font-title-md text-title-md hover:opacity-90 transition-opacity flex items-center gap-1.5" type="submit">
+            <span>Send</span>
+            <span class="material-symbols-outlined text-[16px]">arrow_upward</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- VIEW 2: STRUCTURED EXTRACTOR -->
+    <section id="view-extract" class="hidden flex-1 overflow-y-auto flex-col gap-5">
+      <div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex flex-col gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label class="font-label-md text-label-md text-on-surface-variant" for="target-doc">Target Document</label>
+            <select id="target-doc" class="w-full rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-body-sm text-body-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="">All Documents (RAG Search)</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="font-label-md text-label-md text-on-surface-variant" for="schema-mode">Schema Mode</label>
+            <select id="schema-mode" class="w-full rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-body-sm text-body-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="invoice">Invoice / Receipt</option>
+              <option value="resume">Resume / CV</option>
+              <option value="contract">Contract / Agreement</option>
+              <option value="research_paper">Research Paper</option>
+              <option value="custom">Custom Fields</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="custom-fields-wrap" class="hidden flex flex-col gap-1.5">
+          <label class="font-label-md text-label-md text-on-surface-variant" for="custom-fields">Custom Field Names (comma-separated)</label>
+          <input id="custom-fields" class="w-full rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline font-body-sm text-body-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary" placeholder="e.g. main_topic, key_definitions, summary_points" type="text" />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label class="font-label-md text-label-md text-on-surface-variant" for="extra-instructions">Extra Instructions</label>
+          <input id="extra-instructions" class="w-full rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline font-body-sm text-body-sm px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary" placeholder="e.g. Convert all dates to YYYY-MM-DD" type="text" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+          <button id="extract-btn" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:opacity-90 text-on-primary font-label-lg text-label-lg transition-opacity" type="button">
+            <span class="material-symbols-outlined text-[18px]">table_view</span>
+            <span>Extract JSON</span>
+          </button>
+          <button id="download-json-btn" disabled class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-high font-label-lg text-label-lg transition-colors disabled:opacity-40" type="button">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant">data_object</span>
+            <span>Download JSON</span>
+          </button>
+          <button id="download-csv-btn" disabled class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-high font-label-lg text-label-lg transition-colors disabled:opacity-40" type="button">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant">csv</span>
+            <span>Download CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-surface-container-lowest border border-outline-variant rounded-xl flex-1 flex flex-col overflow-hidden min-h-[260px]">
+        <div class="flex items-center justify-between px-4 py-3 bg-surface-container-low border-b border-outline-variant">
+          <div class="flex items-center gap-3">
+            <span class="font-title-md text-title-md text-on-surface">JSON Output Preview</span>
+            <span id="extract-meta-badge" class="hidden px-2 py-0.5 rounded-full bg-primary/15 text-primary font-label-sm text-label-sm">Valid Schema</span>
+          </div>
+          <button id="copy-json-btn" class="hidden flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label-sm text-label-sm transition-colors" type="button">
+            <span class="material-symbols-outlined text-[15px]">content_copy</span>
+            <span>Copy</span>
+          </button>
+        </div>
+        <div id="extract-output" class="p-4 overflow-auto flex-1">
+          <p class="font-body-sm text-body-sm text-on-surface-variant text-center py-10">Extracted structured data will appear here.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: VISION / CHART SCAN -->
+    <section id="view-vision" class="hidden flex-1 overflow-y-auto flex-col gap-5">
+      <div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex flex-col gap-4">
+        <div class="flex flex-col gap-1">
+          <h3 class="font-title-lg text-title-lg text-on-surface">Vision / Chart Analyzer</h3>
+          <p class="font-body-sm text-body-sm text-on-surface-variant">Upload a chart, diagram, or image. For text in images offline, upload directly in the left sidebar to run automatic CPU OCR.</p>
+        </div>
+        <form id="vision-form" class="flex flex-col sm:flex-row gap-3">
+          <input id="vision-file" accept=".png,.jpg,.jpeg,.webp" required class="text-body-sm text-on-surface-variant file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-outline-variant file:bg-surface-container-lowest file:text-on-surface" type="file" />
+          <input id="vision-prompt" class="flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md text-body-md focus:outline-none focus:border-primary" type="text" value="Extract all text, numbers, and key insights from this image." />
+          <button class="px-5 py-2 rounded-lg bg-primary text-on-primary hover:opacity-90 transition-opacity font-title-md text-title-md flex items-center justify-center gap-2 shrink-0" type="submit">
+            <span class="material-symbols-outlined text-[18px]">bolt</span>
+            <span>Analyze Image</span>
+          </button>
+        </form>
+      </div>
+      <div id="vision-output" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex-1 overflow-auto">
+        <p class="font-body-sm text-body-sm text-on-surface-variant text-center py-10">Vision analysis output will appear here.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- RIGHT SIDEBAR -->
+  <aside class="w-80 shrink-0 bg-surface-container-low border-l border-outline-variant flex flex-col h-full p-4 justify-between hidden xl:flex">
+    <div class="flex flex-col gap-4 overflow-y-auto pr-1">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant">history</span>
+          <h2 class="font-title-lg text-title-lg text-on-surface">Recent Activity</h2>
+        </div>
+        <button id="clear-history-btn" class="font-label-sm text-label-sm text-error hover:underline" type="button">Clear</button>
+      </div>
+      <ol id="recent-history-list" class="flex flex-col gap-1.5">
+        <li class="px-2.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-body-sm text-body-sm">
+          Ask a question or extract JSON to see history here.
+        </li>
+      </ol>
+    </div>
+
+    <div class="flex flex-col gap-3 pt-4 border-t border-outline-variant">
+      <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-3.5 flex flex-col gap-1.5">
+        <div class="flex items-center justify-between">
+          <span class="px-2 py-0.5 rounded bg-primary/15 text-primary font-label-sm text-label-sm">Indexed</span>
+        </div>
+        <p class="font-title-md text-title-md text-on-surface">Local Vector Store</p>
+        <p id="right-chunks-summary" class="font-body-sm text-body-sm text-on-surface-variant">0 chunks indexed locally in ChromaDB.</p>
+      </div>
+      <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-3.5 flex flex-col gap-1.5">
+        <div class="flex items-center justify-between">
+          <span class="px-2 py-0.5 rounded bg-primary/15 text-primary font-label-sm text-label-sm">OCR Ready</span>
+        </div>
+        <p class="font-title-md text-title-md text-on-surface">Automatic CPU OCR</p>
+        <p class="font-body-sm text-body-sm text-on-surface-variant">RapidOCR &amp; table parser standing by.</p>
+      </div>
+    </div>
+  </aside>
+
+  <script src="/static/app.js?v=4"></script>
+</body>
+</html>

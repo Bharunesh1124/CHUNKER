@@ -1,0 +1,12 @@
+# Virtual environment & Python cache
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Local GGUF models (too large for Git; downloaded locally)
+models/*.gguf
+
+# User uploads, vector DB, exports, and local env
+data/
+.env
