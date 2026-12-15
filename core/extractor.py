@@ -116,6 +116,20 @@ PRESET_SCHEMAS: Dict[str, Dict[str, Any]] = {
             "required": ["title", "objective", "key_findings"],
         },
     },
+    "summary": {
+        "label": "Executive Summary",
+        "description": "Structured breakdown: main topic, key concepts, comparisons, and takeaways.",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "main_topic": {"type": ["string", "null"]},
+                "key_concepts": {"type": "array", "items": {"type": "string"}},
+                "important_comparisons": {"type": "array", "items": {"type": "string"}},
+                "takeaways": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["main_topic", "key_concepts", "important_comparisons", "takeaways"],
+        },
+    },
 }
 
 

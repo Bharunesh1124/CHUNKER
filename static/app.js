@@ -21,12 +21,146 @@ function escapeHtml(str) {
   $("greeting-heading").textContent = label;
 })();
 
+// --- PDF Viewer Drawer ---
+function openDocumentDrawer(docId, filename, pageNumber = 1) {
+  const drawer = $("pdf-drawer");
+  const title = $("pdf-drawer-title");
+  const pageBadge = $("pdf-drawer-page");
+  const extLink = $("pdf-drawer-external");
+  const body = $("pdf-drawer-body");
+
+  const baseUrl = `/api/documents/${encodeURIComponent(docId)}/file`;
+  const isImage = /\.(png|jpe?g|webp|bmp|tiff)$/i.test(filename);
+  const fullUrl = isImage ? baseUrl : `${baseUrl}#page=${pageNumber}`;
+
+  title.textContent = filename;
+  title.title = filename;
+  pageBadge.textContent = isImage ? "Image" : `Page ${pageNumber}`;
+  extLink.href = fullUrl;
+
+  if (isImage) {
+    body.innerHTML = `<img src="${baseUrl}" alt="${escapeHtml(filename)}" class="max-w-full max-h-full object-contain p-4" />`;
+  } else {
+    body.innerHTML = `<iframe src="${fullUrl}" class="w-full h-full border-0" title="${escapeHtml(filename)}"></iframe>`;
+  }
+
+  drawer.classList.remove("hidden");
+  drawer.classList.add("flex");
+}
+
+$("pdf-drawer-close").addEventListener("click", () => {
+  $("pdf-drawer").classList.add("hidden");
+  $("pdf-drawer").classList.remove("flex");
+  $("pdf-drawer-body").innerHTML = "";
+});
+
+// --- One-Click Executive Summary ---
+function appendSummaryCard(result) {
+  const container = $("chat-messages");
+  const data = result.data || {};
+  const wrap = document.createElement("div");
+  wrap.className = "flex flex-col gap-3 max-w-3xl";
+
+  const renderList = (items) =>
+    (items || [])
+      .map(
+        (item) =>
+          `<li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0"></span><span class="flex-1">${escapeHtml(item)}</span></li>`
+      )
+      .join("");
+
+  const mdText = [
+    `# ${data.main_topic || "Document Summary"}`,
+    "",
+    "## Key Concepts",
+    ...(data.key_concepts || []).map((x) => `- ${x}`),
+    "",
+    "## Important Comparisons",
+    ...(data.important_comparisons || []).map((x) => `- ${x}`),
+    "",
+    "## Takeaways",
+    ...(data.takeaways || []).map((x) => `- ${x}`),
+  ].join("\n");
+
+  wrap.innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded bg-primary/15 border border-primary/30 text-primary font-label-sm text-label-sm">EXECUTIVE SUMMARY</span>
+        <span class="font-label-sm text-label-sm text-on-surface-variant">${escapeHtml((result.filenames || []).join(", "))}</span>
+      </div>
+      <button type="button" class="copy-summary-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors">
+        <span class="material-symbols-outlined text-[14px]">content_copy</span>
+        <span>Copy</span>
+      </button>
+    </div>
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col gap-4">
+      <div>
+        <span class="font-label-sm text-label-sm text-primary uppercase tracking-wider">Main Topic</span>
+        <h3 class="font-headline-sm text-headline-sm text-on-surface mt-0.5">${escapeHtml(data.main_topic || "Summary")}</h3>
+      </div>
+      <div>
+        <h4 class="font-title-md text-title-md text-on-surface mb-2">Key Concepts</h4>
+        <ul class="flex flex-col gap-2 font-body-sm text-body-sm text-on-surface-variant">${renderList(data.key_concepts)}</ul>
+      </div>
+      ${
+        (data.important_comparisons || []).length
+          ? `<div>
+              <h4 class="font-title-md text-title-md text-on-surface mb-2">Important Comparisons</h4>
+              <ul class="flex flex-col gap-2 font-body-sm text-body-sm text-on-surface-variant">${renderList(data.important_comparisons)}</ul>
+            </div>`
+          : ""
+      }
+      <div>
+        <h4 class="font-title-md text-title-md text-on-surface mb-2">Takeaways</h4>
+        <ul class="flex flex-col gap-2 font-body-sm text-body-sm text-on-surface-variant">${renderList(data.takeaways)}</ul>
+      </div>
+    </div>
+  `;
+
+  wrap.querySelector(".copy-summary-btn").addEventListener("click", async () => {
+    await navigator.clipboard.writeText(mdText);
+  });
+
+  container.appendChild(wrap);
+  container.scrollTop = container.scrollHeight;
+}
+
+async function runOneClickSummary() {
+  switchView("rag");
+  const selectedDocs = Array.from(document.querySelectorAll(".doc-filter:checked")).map(
+    (cb) => cb.value
+  );
+
+  appendUserMessage("Generate one-click Executive Summary");
+  addHistory("Executive Summary", "rag");
+  $("robo-status-text").textContent = "Generating structured summary...";
+  const thinking = appendAssistantMessage("Analyzing document structure and summarizing...");
+
+  try {
+    const res = await fetch("/api/summarize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        doc_ids: selectedDocs.length ? selectedDocs : null,
+      }),
+    });
+    const result = await res.json();
+    thinking.remove();
+    if (!res.ok) throw new Error(result.detail || "Summarization failed");
+    appendSummaryCard(result);
+  } catch (err) {
+    thinking.remove();
+    appendAssistantMessage(`Error: ${err.message}`);
+  } finally {
+    $("robo-status-text").textContent =
+      "Ask questions, extract structured tables, or scan your indexed PDFs — 100% offline.";
+  }
+}
+
 // --- View / Tab Switching ---
 function switchView(viewName) {
   if (viewName === "summarize") {
-    switchView("rag");
-    $("prompt-input").value = "Summarize the key points and main topics of the uploaded documents.";
-    $("prompt-input").focus();
+    runOneClickSummary();
     return;
   }
 
@@ -126,10 +260,10 @@ function renderDocuments(filterText = "") {
         </div>
       </div>
       <div class="flex items-center justify-end gap-3 pt-1 border-t border-outline-variant/60">
-        <a href="/api/documents/${encodeURIComponent(doc.doc_id)}/file" target="_blank" class="font-label-sm text-label-sm text-primary hover:underline flex items-center gap-1">
+        <button type="button" data-open="${escapeHtml(doc.doc_id)}" data-filename="${escapeHtml(doc.filename)}" class="open-doc-btn font-label-sm text-label-sm text-primary hover:underline flex items-center gap-1">
           <span class="material-symbols-outlined text-[14px]">open_in_new</span>
           <span>Open</span>
-        </a>
+        </button>
         <button type="button" data-del="${escapeHtml(doc.doc_id)}" class="delete-doc-btn font-label-sm text-label-sm text-error hover:underline flex items-center gap-1">
           <span class="material-symbols-outlined text-[14px]">delete</span>
           <span>Delete</span>
@@ -138,6 +272,12 @@ function renderDocuments(filterText = "") {
     </div>`
     )
     .join("");
+
+  list.querySelectorAll(".open-doc-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      openDocumentDrawer(btn.dataset.open, btn.dataset.filename, 1);
+    });
+  });
 
   list.querySelectorAll("[data-del]").forEach((btn) => {
     btn.addEventListener("click", async () => {
@@ -268,9 +408,9 @@ function appendAssistantMessage(text, sources = []) {
   const badgesHtml = sources
     .map(
       (s) => `
-      <a href="/api/documents/${encodeURIComponent(s.doc_id)}/file#page=${s.page_number}" target="_blank" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant text-primary font-label-sm text-label-sm hover:border-primary transition-colors">
+      <button type="button" data-doc-id="${escapeHtml(s.doc_id)}" data-filename="${escapeHtml(s.filename)}" data-page="${s.page_number}" class="citation-pill inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant text-primary font-label-sm text-label-sm hover:border-primary transition-colors">
         <span>${escapeHtml(s.filename)} · p.${s.page_number}</span>
-      </a>`
+      </button>`
     )
     .join("");
 
@@ -284,6 +424,16 @@ function appendAssistantMessage(text, sources = []) {
       ${badgesHtml ? `<div class="flex flex-wrap gap-2 pt-2 border-t border-outline-variant/60">${badgesHtml}</div>` : ""}
     </div>
   `;
+
+  wrap.querySelectorAll(".citation-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      openDocumentDrawer(
+        btn.dataset.docId,
+        btn.dataset.filename,
+        Number(btn.dataset.page) || 1
+      );
+    });
+  });
 
   container.appendChild(wrap);
   container.scrollTop = container.scrollHeight;

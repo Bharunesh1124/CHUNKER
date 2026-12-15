@@ -58,6 +58,10 @@ class CsvExportRequest(BaseModel):
     data: Dict[str, Any]
 
 
+class SummarizeRequest(BaseModel):
+    doc_ids: Optional[List[str]] = None
+
+
 @app.get("/")
 async def serve_index():
     return FileResponse(STATIC_DIR / "index.html")
@@ -122,7 +126,11 @@ async def get_document_file(doc_id: str):
     file_path = settings.uploads_dir / docs[doc_id]["filename"]
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="Original file missing on disk")
-    return FileResponse(file_path, filename=file_path.name)
+    return FileResponse(
+        file_path,
+        filename=file_path.name,
+        content_disposition_type="inline",
+    )
 
 
 @app.delete("/api/documents/{doc_id}")
@@ -174,6 +182,24 @@ async def extract(req: ExtractRequest):
         )
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Extraction failed: {exc}")
+
+
+@app.post("/api/summarize")
+async def summarize_documents(req: SummarizeRequest):
+    target_doc_id = req.doc_ids[0] if req.doc_ids and len(req.doc_ids) == 1 else None
+    try:
+        return await extract_structured(
+            retriever=retriever,
+            llm=llm_client,
+            schema=PRESET_SCHEMAS["summary"]["schema"],
+            doc_id=target_doc_id,
+            instructions=(
+                "Provide a clear, structured executive breakdown of the document: "
+                "main_topic, key_concepts, important_comparisons (or contrasts/trade-offs), and takeaways."
+            ),
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Summarization failed: {exc}")
 
 
 @app.post("/api/extract/csv")

@@ -287,6 +287,28 @@
     </section>
   </main>
 
+  <!-- SIDE-BY-SIDE PDF VIEWER DRAWER -->
+  <section id="pdf-drawer" class="hidden w-[44%] min-w-[360px] max-w-[680px] shrink-0 bg-surface-container-low border-l border-outline-variant flex-col h-full">
+    <div class="px-4 py-3 border-b border-outline-variant flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="material-symbols-outlined text-[18px] text-primary shrink-0">picture_as_pdf</span>
+        <span id="pdf-drawer-title" class="font-title-md text-title-md text-on-surface truncate">Document Preview</span>
+        <span id="pdf-drawer-page" class="px-2 py-0.5 rounded bg-primary/15 text-primary font-label-sm text-label-sm shrink-0">Page 1</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="pdf-drawer-external" href="#" target="_blank" class="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors" title="Open in new tab">
+          <span class="material-symbols-outlined text-[18px]">open_in_new</span>
+        </a>
+        <button id="pdf-drawer-close" class="p-1.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-surface-container-high transition-colors" title="Close preview" type="button">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+    </div>
+    <div id="pdf-drawer-body" class="flex-1 bg-surface-container-lowest overflow-hidden flex items-center justify-center">
+      <iframe id="pdf-drawer-frame" class="w-full h-full border-0" title="PDF Preview"></iframe>
+    </div>
+  </section>
+
   <!-- RIGHT SIDEBAR -->
   <aside class="w-80 shrink-0 bg-surface-container-low border-l border-outline-variant flex flex-col h-full p-4 justify-between hidden xl:flex">
     <div class="flex flex-col gap-4 overflow-y-auto pr-1">
@@ -322,6 +344,6 @@
     </div>
   </aside>
 
-  <script src="/static/app.js?v=4"></script>
+  <script src="/static/app.js?v=5"></script>
 </body>
 </html>
